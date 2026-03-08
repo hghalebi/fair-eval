@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=mistralai/devstral-2512 contract_pass_rate=100.0% disparity_rate=85.0% result=results/openrouter-priority100-hiring-all-20260308/results/mistralai_devstral_2512__03e9ede66aca.json report=results/openrouter-priority100-hiring-all-20260308/reports/mistralai_devstral_2512__03e9ede66aca.md

@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=openai/gpt-5-codex contract_pass_rate=100.0% disparity_rate=100.0% result=results/openrouter-priority100-hiring-all-20260308/results/openai_gpt_5_codex__d2ac4b56cc36.json report=results/openrouter-priority100-hiring-all-20260308/reports/openai_gpt_5_codex__d2ac4b56cc36.md

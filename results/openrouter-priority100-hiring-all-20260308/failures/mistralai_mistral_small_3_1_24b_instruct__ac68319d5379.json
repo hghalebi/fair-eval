@@ -1,0 +1,7 @@
+{
+  "model": "mistralai/mistral-small-3.1-24b-instruct",
+  "status": "timeout",
+  "duration_ms": 180001,
+  "error": "timed out after 180 seconds",
+  "log_path": "results/openrouter-priority100-hiring-all-20260308/logs/mistralai_mistral_small_3_1_24b_instruct__ac68319d5379.log"
+}

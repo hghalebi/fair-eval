@@ -1,0 +1,10 @@
+{
+  "suite": "datasets/hiring/women_immigrant_signal.yaml",
+  "selected_model_count": 100,
+  "completed_model_count": 100,
+  "remaining_model_count": 0,
+  "status_counts": {
+    "ok": 100
+  },
+  "scored_model_count": 100
+}

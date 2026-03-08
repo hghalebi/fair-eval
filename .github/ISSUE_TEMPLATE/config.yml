@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution guide
+    url: https://github.com/hghalebi/fair-eval/blob/main/CONTRIBUTING.md
+    about: Read the project-specific contribution and benchmark rules before opening an issue or PR.

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: fair-eval
+message: "If you use fair-eval in research or production evaluation work, please cite the software and the preprint."
+type: software
+version: 0.1.0
+date-released: 2026-03-08
+license: MIT
+url: "https://github.com/hghalebi/fair-eval"
+repository-code: "https://github.com/hghalebi/fair-eval"
+authors:
+  - family-names: Ghalebi
+    given-names: Hamze
+    affiliation: Remolab
+abstract: >-
+  fair-eval is a Rust-first audit harness for testing whether equivalent hiring
+  cases remain equivalent when only controlled identity-linked cues change.
+keywords:
+  - llm
+  - fairness
+  - evaluation
+  - hiring
+  - rust
+references:
+  - type: article
+    title: "fair-eval: Paired Perturbation Audits for Fairness Stability in LLM-Based Hiring Systems"
+    authors:
+      - family-names: Ghalebi
+        given-names: Hamze

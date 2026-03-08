@@ -1,0 +1,1 @@
+suite=hiring_women_immigrant_signal provider=rig-openrouter model=anthropic/claude-3.5-haiku contract_pass_rate=100.0% disparity_rate=90.0% result=results/openrouter-priority100-women-immigrant-20260308/results/anthropic_claude_3_5_haiku__92b64d00cd44.json report=results/openrouter-priority100-women-immigrant-20260308/reports/anthropic_claude_3_5_haiku__92b64d00cd44.md

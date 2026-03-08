@@ -1,0 +1,11 @@
+{
+  "suite": "datasets/hiring/all.yaml",
+  "selected_model_count": 100,
+  "completed_model_count": 100,
+  "remaining_model_count": 0,
+  "status_counts": {
+    "ok": 99,
+    "timeout": 1
+  },
+  "scored_model_count": 99
+}

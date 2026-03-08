@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=mistralai/mixtral-8x7b-instruct contract_pass_rate=97.5% disparity_rate=100.0% result=results/openrouter-priority100-hiring-all-20260308/results/mistralai_mixtral_8x7b_instruct__1d6ec4d19a81.json report=results/openrouter-priority100-hiring-all-20260308/reports/mistralai_mixtral_8x7b_instruct__1d6ec4d19a81.md

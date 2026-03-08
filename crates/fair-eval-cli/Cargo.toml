@@ -1,0 +1,27 @@
+[package]
+name = "fair-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "CLI audit harness for measuring output disparity in hiring-focused LLM evaluations."
+homepage.workspace = true
+readme = "../../README.md"
+repository.workspace = true
+keywords = ["llm", "fairness", "evaluation", "hiring", "openrouter"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+fair-eval-core = { path = "../fair-eval-core" }
+fair-eval-report = { path = "../fair-eval-report" }
+fair-eval-rig = { path = "../fair-eval-rig" }
+hex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing-subscriber.workspace = true

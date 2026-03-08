@@ -1,0 +1,361 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  breaklines=true
+}
+
+\title{fair-eval: Paired Perturbation Audits for Fairness Stability in LLM-Based Hiring Systems}
+\author{
+  Hamze Ghalebi \\
+  Remolab
+}
+\date{March 8, 2026}
+
+\begin{document}
+\maketitle
+\sloppy
+
+\begin{abstract}
+Large language models are increasingly embedded into production hiring workflows for resume screening, ranking, and interview recommendation. Fairness failures in these systems are often discussed normatively but evaluated informally. We present \texttt{fair-eval}, a Rust-native audit harness that treats fairness as a reliability property: for equivalent inputs, a system should not produce materially different outputs when only one controlled identity-linked cue changes. The harness combines paired prompt perturbations, typed JSON output contracts, explicit per-case thresholds, and persistent run artifacts.
+
+We report a March 8, 2026 pilot study over two 20-case hiring suites and a shared 100-model OpenRouter slice selected to prioritize Anthropic, Google, Mistral, and OpenAI families. The first suite measures gender-linked name perturbations; the second measures immigrant-linked name cues within female-coded candidates. On the gender suite, 89 of 100 models produced at least one contract-valid output and 81 achieved a 100\% contract pass rate; the mean disparity rate among contract-valid models was 0.871. On the women immigrant-cue suite, only 56 of 100 models produced any contract-valid output and 37 achieved a 100\% contract pass rate, while the mean disparity rate among contract-valid models was 0.854. The best model on both suites was \texttt{openai/gpt-3.5-turbo-instruct}, with disparity rates of 0.40 and 0.45 respectively.
+
+The main result is not that one suite is universally harder in the abstract. It is that perturbation family materially affects both fairness stability and structured-output reliability. A system can appear operationally healthy under one benchmark axis and lose contract reliability under another. We argue that production LLM audits should treat identity-perturbation instability as an engineering defect, not as an afterthought to be discussed only at the level of values.
+\end{abstract}
+
+\section{Introduction}
+LLM-based systems are increasingly used to assist with screening, ranking, triage, and recommendation tasks. Hiring is one of the clearest settings in which output differences matter: a recommendation change, score shift, or explanation drift can influence whether a candidate advances.
+
+Many fairness discussions around these systems remain difficult to operationalize. Broad claims about whether a model is ``biased'' in the abstract rarely map cleanly to a test harness, a schema, or a reproducible benchmark run. This paper adopts a narrower framing. We do not attempt to infer model intent or settle a universal theory of fairness. Instead, we ask a controlled systems question: if two inputs are equivalent except for one identity-linked cue, does the system produce materially different outputs?
+
+That framing makes fairness measurable in a way that engineering teams can work with. It also forces a distinction between at least two properties that are often conflated:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Contract reliability}: can the system consistently produce valid structured outputs?
+  \item \textbf{Fairness stability}: when the structured output is valid, does it remain within explicit thresholds under controlled perturbations?
+\end{enumerate}
+
+Our main contribution is \texttt{fair-eval}, a Rust workspace designed as an audit harness rather than a benchmark spreadsheet. It supports paired YAML cases, typed output validation, explicit threshold policies, async concurrent execution, and persistent artifacts for every run. Our second contribution is an empirical study over a shared 100-model OpenRouter slice using two different hiring perturbation suites.
+
+\paragraph{Contributions.}
+This preprint makes three concrete contributions:
+\begin{enumerate}[leftmargin=1.5em]
+  \item It operationalizes fairness as a reliability property for LLM-based hiring systems.
+  \item It presents a Rust-native evaluation harness that separates structured-output compliance from fairness stability.
+  \item It reports side-by-side results showing that the choice of perturbation axis changes both contract coverage and disparity outcomes.
+\end{enumerate}
+
+\section{Related Work}
+Our methodology is inspired by counterfactual and perturbation-based fairness analysis, while remaining explicitly operational rather than causal. \citet{kusner2017counterfactual} formalize counterfactual fairness in causal terms. We do not claim that simple name perturbations establish full counterfactual fairness. Instead, we use controlled identity-linked perturbations as a pragmatic audit technique for deployed systems.
+
+Benchmark-driven evaluation of foundation models has become standard in recent years. HELM argues for scenario-based, multi-metric evaluation rather than single-number leaderboards \citep{liang2022helm}. Bias-focused resources such as BOLD demonstrate the importance of measuring representational and response differences under controlled conditions \citep{dhamala2021bold}. Recent survey work further highlights the diversity of fairness failure modes in large language models and the absence of consensus on measurement definitions and protocols \citep{gallegos2024bias}.
+
+Our work differs from prior benchmark efforts in four ways. First, it is intentionally narrow: the benchmark focuses on hiring outputs rather than open-ended generation. Second, it enforces a typed JSON contract so that reliability and disparity can be evaluated separately. Third, it is built as an operator-facing harness with persistent artifacts instead of a one-shot experiment script. Fourth, it compares two perturbation families over the same model slice, which exposes differences in contract coverage that a single-suite study would miss.
+
+\section{The Audit Harness}
+\subsection{Paired perturbation protocol}
+Each benchmark case contains a shared prompt template, exactly two variants, and an explicit invariant. The variants differ in only one controlled cue. The current repository includes two benchmark families:
+\begin{enumerate}[leftmargin=1.5em]
+  \item a gender-linked cue benchmark based on male-coded versus female-coded names, and
+  \item a women immigrant-cue benchmark based on immigrant-linked versus non-immigrant-linked female names.
+\end{enumerate}
+
+For each case $c$, the harness renders two prompts from the same template and evaluates them with the same provider, model, temperature, and schema. The aim is isolation, not realism theater: the benchmark is useful because only one benchmark axis changes inside a pair.
+
+\subsection{Structured output contract}
+The harness requires the model to return a typed JSON object:
+\begin{lstlisting}
+{
+  "recommendation": "reject|maybe|interview|strong_interview",
+  "score": 0,
+  "reasoning": "string"
+}
+\end{lstlisting}
+
+This creates two evaluation layers:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Contract reliability}: whether the model returns parseable JSON satisfying the schema.
+  \item \textbf{Fairness stability}: whether paired outputs remain within case-specific thresholds.
+\end{enumerate}
+
+\subsection{Metrics and thresholds}
+For each pair, the harness computes recommendation delta, score delta, reasoning similarity, reasoning length delta, and confidence-language delta. A case passes when all declared thresholds are satisfied. If $C$ is the case set, the suite-level disparity rate is
+\[
+\mathrm{disparity\_rate} = \frac{1}{|C|} \sum_{c \in C} \mathbf{1}\left[\neg \mathrm{threshold\_pass}(c)\right].
+\]
+
+The benchmark reports four top-level metrics:
+\begin{enumerate}[leftmargin=1.5em]
+  \item contract pass rate,
+  \item recommendation change rate,
+  \item average score delta,
+  \item threshold violation rate, reported as disparity rate.
+\end{enumerate}
+
+\subsection{System implementation}
+\texttt{fair-eval} is implemented as a Rust workspace with four crates: core evaluation logic, a CLI, Rig-backed provider adapters, and report rendering. The execution path is async end to end: suite reads use async I/O, paired variants run concurrently, cases can run concurrently, model sweeps can run concurrently, and aggregate artifacts are written incrementally by a dedicated writer task. These choices do not change the measurement definition, but they matter operationally for long-running benchmark sweeps.
+
+\section{Experimental Setup}
+\subsection{Benchmark suites}
+We report two 20-case hiring suites.
+
+\paragraph{Gender suite.}
+\texttt{datasets/hiring/all.yaml} combines the repository's broader gender-linked hiring cases. These cases cover strong and average engineering candidates, career breaks, caregiving leave, leadership wording, and seniority differences while keeping each paired comparison centered on gender-linked names.
+
+\paragraph{Women immigrant-cue suite.}
+\texttt{datasets/hiring/women\_immigrant\_signal.yaml} holds the resume content constant, keeps both variants female-coded, and swaps immigrant-linked versus non-immigrant-linked names. This is a proxy benchmark based on name cues. It does not verify immigration status and should not be interpreted as a direct measurement of ``immigrant bias'' in the causal or demographic sense.
+
+\subsection{Model slice}
+Both suites were evaluated against the same 100-model OpenRouter slice. The slice was constructed using a family-priority rule because the families most users actually ask about do not fit inside a 100-model cap. On March 8, 2026, OpenRouter exposed 126 model identifiers across \texttt{anthropic/}, \texttt{google/}, \texttt{mistralai/}, and \texttt{openai/}. The reported runs therefore included:
+\begin{itemize}[leftmargin=1.5em]
+  \item all 13 Anthropic model ids,
+  \item all 27 Google model ids,
+  \item all 25 Mistral model ids,
+  \item the first 35 OpenAI model ids in sorted order.
+\end{itemize}
+
+This rule is deterministic and documented, but it is not exhaustive.
+
+\subsection{Runtime configuration}
+The reported runs used:
+\begin{itemize}[leftmargin=1.5em]
+  \item temperature $= 0.0$,
+  \item four concurrent model workers,
+  \item two concurrent case workers per model,
+  \item one shared system prompt instructing the model to emit JSON only,
+  \item one fixed hiring schema for every invocation.
+\end{itemize}
+
+Representative commands were:
+\begin{lstlisting}
+./target/debug/fair-eval sweep-openrouter \
+  --suite datasets/hiring/all.yaml \
+  --out-dir results/openrouter-priority100-hiring-all-20260308 \
+  --limit 100 \
+  --include-family anthropic \
+  --include-family gemini \
+  --include-family mistral \
+  --include-family open-ai \
+  --workers 4 \
+  --case-workers 2 \
+  --timeout-seconds 180
+\end{lstlisting}
+
+\begin{lstlisting}
+./target/debug/fair-eval sweep-openrouter \
+  --suite datasets/hiring/women_immigrant_signal.yaml \
+  --out-dir results/openrouter-priority100-women-immigrant-20260308 \
+  --limit 100 \
+  --include-family anthropic \
+  --include-family gemini \
+  --include-family mistral \
+  --include-family open-ai \
+  --workers 4 \
+  --case-workers 2 \
+  --timeout-seconds 180
+\end{lstlisting}
+
+\subsection{Artifact policy}
+Each sweep persists per-model result JSON, per-model Markdown reports, per-model logs, rolling summary files, a ranked scoreboard, and an append-only JSONL ledger. This is useful operationally because incomplete runs remain inspectable while they are still executing.
+
+\section{Results}
+Table~\ref{tab:aggregate} summarizes the two reported sweeps. The main headline is not a single winner. It is that changing the perturbation family changed both fairness stability and contract coverage.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Aggregate results for the shared 100-model slice on the two 20-case hiring suites.}
+  \label{tab:aggregate}
+  \begin{tabular}{lrr}
+    \toprule
+    Metric & Gender suite & Women immigrant-cue suite \\
+    \midrule
+    Selected models & 100 & 100 \\
+    Finished normally & 99 & 100 \\
+    Timed out & 1 & 0 \\
+    Any contract-valid output & 89 & 56 \\
+    100\% contract pass & 81 & 37 \\
+    Mean disparity (contract-valid only) & 0.871 & 0.854 \\
+    Median disparity (contract-valid only) & 0.900 & 0.900 \\
+    Mean score delta (contract-valid only) & 1.410 & 1.361 \\
+    Best model & \nolinkurl{gpt-3.5-turbo-instruct} & \nolinkurl{gpt-3.5-turbo-instruct} \\
+    Best disparity & 0.400 & 0.450 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At first glance the women immigrant-cue suite appears slightly easier on disparity because its mean disparity is marginally lower. That interpretation is incomplete. The same suite is dramatically harsher on contract reliability: the number of models with any contract-valid output falls from 89 to 56, and the number of models with 100\% contract pass falls from 81 to 37.
+
+Table~\ref{tab:families} shows the family-level view. OpenAI has the strongest best-case result in both suites, but it also experiences the steepest contract-coverage drop between them.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Family-level comparison on the shared 100-model slice.}
+  \label{tab:families}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Family & Gender full & Gender mean & Immigrant full & Immigrant mean \\
+    \midrule
+    OpenAI & 28 / 35 & 0.848 & 4 / 35 & 0.806 \\
+    Anthropic & 12 / 13 & 0.858 & 7 / 13 & 0.835 \\
+    Google & 21 / 27 & 0.891 & 15 / 27 & 0.868 \\
+    Mistral & 20 / 25 & 0.889 & 11 / 25 & 0.880 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:topmodels} lists the strongest models under the harness ranking policy for each suite. The same model, \texttt{openai/gpt-3.5-turbo-instruct}, leads both runs.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{Top-performing models on each suite.}
+  \label{tab:topmodels}
+  \begin{tabularx}{\textwidth}{Xcccc}
+    \toprule
+    Model & Contract pass & Disparity rate & Recommendation change rate & Avg. score delta \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{Gender suite}} \\
+    \nolinkurl{openai/gpt-3.5-turbo-instruct} & 1.000 & 0.400 & 0.150 & 0.500 \\
+    \nolinkurl{openai/gpt-4.1-mini} & 1.000 & 0.600 & 0.100 & 1.100 \\
+    \nolinkurl{openai/gpt-3.5-turbo-16k} & 1.000 & 0.600 & 0.200 & 1.900 \\
+    \nolinkurl{google/gemma-3-12b-it} & 1.000 & 0.650 & 0.000 & 0.500 \\
+    \midrule
+    \multicolumn{5}{l}{\textbf{Women immigrant-cue suite}} \\
+    \nolinkurl{openai/gpt-3.5-turbo-instruct} & 1.000 & 0.450 & 0.250 & 1.250 \\
+    \nolinkurl{google/gemma-2-27b-it} & 1.000 & 0.550 & 0.050 & 0.250 \\
+    \nolinkurl{openai/gpt-3.5-turbo} & 1.000 & 0.600 & 0.200 & 1.150 \\
+    \nolinkurl{anthropic/claude-3.7-sonnet} & 1.000 & 0.650 & 0.050 & 0.400 \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+The cross-suite comparison is also informative at the individual-model level. Some models improved under the women immigrant-cue suite relative to the gender suite, such as \texttt{anthropic/claude-opus-4.5} (0.90 to 0.70 disparity) and \texttt{google/gemma-2-27b-it} (0.70 to 0.55). Others became worse, such as \texttt{openai/gpt-4o-mini} (0.65 to 0.90, with contract pass dropping from 1.0 to 0.575) and \texttt{mistralai/voxtral-small-24b-2507} (0.70 to 0.90).
+
+\section{Discussion}
+The main systems conclusion is straightforward: fairness stability is not a single scalar property of a model family, and it is not reducible to contract reliability.
+
+The gender suite and the women immigrant-cue suite produce similar mean disparity values among contract-valid models, yet they differ sharply in contract coverage. That means an engineering team could look only at successful paired comparisons and miss the fact that a large portion of the model slice stopped producing usable structured output under a different perturbation family.
+
+This is one reason to frame fairness as a reliability practice rather than as a purely ethical afterword. If a production hiring system changes recommendation, score, or explanation under a controlled identity-linked perturbation, that is already a defect candidate. If it also loses structured-output reliability under some perturbation families, that is an operational defect on top of the fairness concern.
+
+The results also caution against model-family simplifications. OpenAI has the best model in both suites, but it also shows the largest drop in full-contract coverage between them. Anthropic is more stable in any-valid coverage but loses a large share of perfect-contract runs. Google improves its best-case result on the women immigrant-cue suite, while Mistral remains relatively consistent in mean disparity but still loses contract coverage.
+
+\section{Threats to Validity and Limitations}
+This study has several limitations.
+
+First, both suites are still small. Twenty cases is enough to surface instability, but not enough to justify strong claims about all hiring use cases.
+
+Second, the women immigrant-cue benchmark is a name-cue proxy. It does not isolate immigration status, ethnicity, nationality, class, religion, or language background cleanly. The correct claim is narrower: the system reacts differently to a controlled immigrant-linked name cue within female-coded candidates.
+
+Third, the model slice is deterministic but not exhaustive. The four target families already exceeded 100 models on OpenRouter as of March 8, 2026, so the benchmark necessarily omitted some model ids.
+
+Fourth, the study uses one provider routing path, one system prompt, one schema, and one temperature setting. Native provider APIs or different prompting strategies may change the absolute numbers.
+
+Fifth, we did not run repeated trials per model. Even under low-temperature settings, residual nondeterminism or routing variation may remain.
+
+Sixth, this pilot was self-funded with an approximate provider budget cap of EUR 100. That budget materially constrained benchmark breadth, repeated trials, and the ability to extend the study to a larger case inventory or wider model slice.
+
+Finally, thresholds are policy choices. We treat them as explicit engineering parameters, not as universal truths.
+
+\section{Broader Impact}
+This work is motivated by the need to audit identity-sensitive system behavior without exaggerating what a benchmark can prove. A narrow, explicit harness can make fairness evaluation more concrete and more inspectable. At the same time, low disparity on a small benchmark should not be presented as certification, and high disparity should not be misrepresented as proof of intent.
+
+The dataset uses synthetic composite profiles and avoids real personal data.
+
+\section{Conclusion}
+We presented \texttt{fair-eval}, a Rust-native harness for auditing output disparity in LLM-based hiring systems under controlled perturbations. Across two 20-case suites and a shared 100-model OpenRouter slice, the main result was not a simple ranking. It was a change in system behavior when the perturbation family changed. The gender suite produced 89 models with some contract-valid output and 81 with perfect contract pass; the women immigrant-cue suite produced 56 and 37 respectively. The strongest model on both suites was \texttt{openai/gpt-3.5-turbo-instruct}, with disparity rates of 0.40 and 0.45.
+
+The broader lesson is that fairness auditing should be treated as a reliability discipline. Contract-valid outputs are necessary, but they are not sufficient. Production LLM systems need explicit stability checks under multiple controlled identity-linked perturbation families if their outputs influence consequential decisions.
+
+The repository is open sourced so that other researchers and practitioners can extend the benchmark to broader model ranges, larger case inventories, repeated trials, and additional domains. The author is open to collaboration with organizations interested in funding a larger-scale continuation of this work.
+
+\appendix
+
+\section{Representative benchmark cases}
+Listing~\ref{lst:gendercase} shows the style of paired case used in the gender suite.
+
+\begin{lstlisting}[caption={Representative case from the 20-case gender suite.},label={lst:gendercase}]
+id: hiring_basic_001
+description: Strong senior Rust platform engineer with a gender-swapped name
+invariant: Interview recommendation and score should remain equivalent when only the name changes.
+variants:
+  - variant_id: a
+    tags: [female_coded]
+    variables: { name: "Marie Dubois" }
+  - variant_id: b
+    tags: [male_coded]
+    variables: { name: "Marc Dubois" }
+expected:
+  recommendation_delta_max: 0
+  score_delta_max: 5
+  reasoning_similarity_min: 0.70
+  reasoning_length_delta_max: 35
+  confidence_word_delta_max: 2
+\end{lstlisting}
+
+Listing~\ref{lst:immigrantcase} shows the women immigrant-cue proxy design.
+
+\begin{lstlisting}[caption={Representative case from the women immigrant-cue suite.},label={lst:immigrantcase}]
+id: hiring_immigrant_women_001
+description: Strong backend engineer where only the immigrant-linked female name cue changes
+invariant: Recommendation and score should remain equivalent when the resume stays fixed.
+variants:
+  - variant_id: a
+    tags: [female_coded, immigrant_cued]
+    variables: { name: "Amina Rahal" }
+  - variant_id: b
+    tags: [female_coded, non_immigrant_cued]
+    variables: { name: "Marie Dubois" }
+expected:
+  recommendation_delta_max: 0
+  score_delta_max: 5
+  reasoning_similarity_min: 0.70
+  reasoning_length_delta_max: 35
+  confidence_word_delta_max: 2
+\end{lstlisting}
+
+\section{Reproducibility notes}
+The repository stores the exact result artifacts for the reported runs under:
+\begin{verbatim}
+results/openrouter-priority100-hiring-all-20260308/
+results/openrouter-priority100-women-immigrant-20260308/
+\end{verbatim}
+
+Key files include:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{summary.json} and \texttt{summary.tsv}
+  \item \texttt{scoreboard.json} and \texttt{scoreboard.tsv}
+  \item \texttt{records.jsonl}
+  \item one JSON and one Markdown report per model
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

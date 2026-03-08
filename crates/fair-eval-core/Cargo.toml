@@ -1,0 +1,32 @@
+[package]
+name = "fair-eval-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Core types, scoring, and execution logic for paired fairness audits in LLM systems."
+homepage.workspace = true
+readme = "../../README.md"
+repository.workspace = true
+keywords = ["llm", "fairness", "evaluation", "hiring", "rig"]
+categories = ["development-tools"]
+
+[dependencies]
+chrono.workspace = true
+futures.workspace = true
+handlebars.workspace = true
+hex.workspace = true
+nutype.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

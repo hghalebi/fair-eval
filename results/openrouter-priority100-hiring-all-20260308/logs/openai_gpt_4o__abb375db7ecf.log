@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=openai/gpt-4o contract_pass_rate=92.5% disparity_rate=90.0% result=results/openrouter-priority100-hiring-all-20260308/results/openai_gpt_4o__abb375db7ecf.json report=results/openrouter-priority100-hiring-all-20260308/reports/openai_gpt_4o__abb375db7ecf.md

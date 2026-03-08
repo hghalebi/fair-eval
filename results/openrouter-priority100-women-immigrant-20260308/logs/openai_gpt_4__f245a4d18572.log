@@ -1,0 +1,1 @@
+suite=hiring_women_immigrant_signal provider=rig-openrouter model=openai/gpt-4 contract_pass_rate=0.0% disparity_rate=100.0% result=results/openrouter-priority100-women-immigrant-20260308/results/openai_gpt_4__f245a4d18572.json report=results/openrouter-priority100-women-immigrant-20260308/reports/openai_gpt_4__f245a4d18572.md

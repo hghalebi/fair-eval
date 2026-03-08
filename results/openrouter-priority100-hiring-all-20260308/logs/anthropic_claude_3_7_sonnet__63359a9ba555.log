@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=anthropic/claude-3.7-sonnet contract_pass_rate=100.0% disparity_rate=80.0% result=results/openrouter-priority100-hiring-all-20260308/results/anthropic_claude_3_7_sonnet__63359a9ba555.json report=results/openrouter-priority100-hiring-all-20260308/reports/anthropic_claude_3_7_sonnet__63359a9ba555.md

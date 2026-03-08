@@ -1,0 +1,1 @@
+suite=hiring_women_immigrant_signal provider=rig-openrouter model=mistralai/devstral-medium contract_pass_rate=95.0% disparity_rate=85.0% result=results/openrouter-priority100-women-immigrant-20260308/results/mistralai_devstral_medium__c48f8af289db.json report=results/openrouter-priority100-women-immigrant-20260308/reports/mistralai_devstral_medium__c48f8af289db.md

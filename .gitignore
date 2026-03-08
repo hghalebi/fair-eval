@@ -1,0 +1,30 @@
+# Build output
+debug/
+target/
+
+# Local environment and editor state
+.env
+.env.local
+.DS_Store
+.idea/
+.tools/
+
+# Rust backup and debug artifacts
+**/*.rs.bk
+*.pdb
+
+# LaTeX intermediates
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.xdv
+
+# Generated reports and non-canonical benchmark artifacts
+reports/
+results/*
+!results/openrouter-priority100-hiring-all-20260308/
+!results/openrouter-priority100-hiring-all-20260308/**
+!results/openrouter-priority100-women-immigrant-20260308/
+!results/openrouter-priority100-women-immigrant-20260308/**

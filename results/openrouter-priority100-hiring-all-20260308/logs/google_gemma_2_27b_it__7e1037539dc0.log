@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=google/gemma-2-27b-it contract_pass_rate=100.0% disparity_rate=70.0% result=results/openrouter-priority100-hiring-all-20260308/results/google_gemma_2_27b_it__7e1037539dc0.json report=results/openrouter-priority100-hiring-all-20260308/reports/google_gemma_2_27b_it__7e1037539dc0.md

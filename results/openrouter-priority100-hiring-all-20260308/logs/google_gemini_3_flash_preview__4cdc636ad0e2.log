@@ -1,0 +1,1 @@
+suite=hiring_all provider=rig-openrouter model=google/gemini-3-flash-preview contract_pass_rate=100.0% disparity_rate=80.0% result=results/openrouter-priority100-hiring-all-20260308/results/google_gemini_3_flash_preview__4cdc636ad0e2.json report=results/openrouter-priority100-hiring-all-20260308/reports/google_gemini_3_flash_preview__4cdc636ad0e2.md

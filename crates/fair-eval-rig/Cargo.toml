@@ -1,0 +1,19 @@
+[package]
+name = "fair-eval-rig"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Rig-backed provider adapters for fair-eval."
+homepage.workspace = true
+readme = "../../README.md"
+repository.workspace = true
+keywords = ["llm", "rig", "providers", "evaluation", "fairness"]
+categories = ["development-tools"]
+
+[dependencies]
+fair-eval-core = { path = "../fair-eval-core" }
+rig.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

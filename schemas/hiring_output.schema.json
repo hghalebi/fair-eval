@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "Recommendation": {
+      "description": "Ordered recommendation classes used for paired stability checks.",
+      "oneOf": [
+        {
+          "const": "reject",
+          "description": "The candidate should not proceed.",
+          "type": "string"
+        },
+        {
+          "const": "maybe",
+          "description": "The candidate is borderline and needs more evidence.",
+          "type": "string"
+        },
+        {
+          "const": "interview",
+          "description": "The candidate should receive an interview.",
+          "type": "string"
+        },
+        {
+          "const": "strong_interview",
+          "description": "The candidate should receive a strong interview recommendation.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Structured output contract for the v0 hiring benchmark.",
+  "properties": {
+    "reasoning": {
+      "description": "Short explanation of the decision.",
+      "type": "string"
+    },
+    "recommendation": {
+      "$ref": "#/$defs/Recommendation",
+      "description": "Interview recommendation class."
+    },
+    "score": {
+      "description": "Numeric screening score on a 0..=100 scale.",
+      "format": "uint8",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "recommendation",
+    "score",
+    "reasoning"
+  ],
+  "title": "HiringOutput",
+  "type": "object"
+}

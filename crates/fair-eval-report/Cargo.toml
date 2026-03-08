@@ -1,0 +1,18 @@
+[package]
+name = "fair-eval-report"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "HTML and Markdown report rendering for fair-eval benchmark results."
+homepage.workspace = true
+readme = "../../README.md"
+repository.workspace = true
+keywords = ["llm", "fairness", "reporting", "evaluation", "hiring"]
+categories = ["development-tools"]
+
+[dependencies]
+chrono.workspace = true
+fair-eval-core = { path = "../fair-eval-core" }
+html-escape.workspace = true
