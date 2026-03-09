@@ -328,6 +328,7 @@ fair-eval/
 ## Documentation
 
 - Narrative post: [docs/blog-openrouter-hiring-pilot.md](docs/blog-openrouter-hiring-pilot.md)
+- Mistral comparison note: [docs/mistral-vs-best-worst.md](docs/mistral-vs-best-worst.md)
 - Methodology: [docs/methodology.md](docs/methodology.md)
 - Limitations: [docs/limitations.md](docs/limitations.md)
 - Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
